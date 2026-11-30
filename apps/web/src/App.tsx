@@ -1183,7 +1183,8 @@ function FastingPage({ onFastingChange }: { onFastingChange: () => void }) {
     }
   }
 
-  const left = fasting?.running && fasting.endsAt ? Math.max(0, new Date(fasting.endsAt).getTime() - now) : 0;
+  // Negative once the goal is passed: the timer then counts up.
+  const left = fasting?.running && fasting.endsAt ? new Date(fasting.endsAt).getTime() - now : 0;
   const totalMs = ((fasting?.lengthHoursRunning ?? fasting?.lengthHours) || 0) * 60 * 60 * 1000;
   const fastRatio = totalMs > 0 ? (totalMs - left) / totalMs : 0;
   const sessions = fasting?.sessions ?? [];
@@ -1198,7 +1199,10 @@ function FastingPage({ onFastingChange }: { onFastingChange: () => void }) {
               <>
                 <div className="fast-ring-hero">
                   <FastRing ratio={fastRatio} color="var(--fast-on)" />
-                  <p className="fast-count rise">{formatDuration(left)}</p>
+                  <div className="fast-count-wrap">
+                    <p className={left < 0 ? "fast-count rise over" : "fast-count rise"} dir="ltr">{formatDuration(left)}</p>
+                    {left < 0 && <p className="fast-over">{t.fastOvertime}</p>}
+                  </div>
                 </div>
                 <p className="muted">{t.approximateEnd}: {formatJerusalemTime(fasting.endsAt)}</p>
               </>
@@ -1331,7 +1335,7 @@ function TodayFast({ fasting, now, onToggle }: { fasting: FastingState; now: num
   const { t } = useI18n();
   const running = Boolean(fasting.running && fasting.endsAt);
   const totalMs = ((fasting.lengthHoursRunning ?? fasting.lengthHours) || 0) * 60 * 60 * 1000;
-  const left = running ? Math.max(0, new Date(fasting.endsAt!).getTime() - now) : 0;
+  const left = running ? new Date(fasting.endsAt!).getTime() - now : 0;
   const ratio = running && totalMs > 0 ? Math.min(1, Math.max(0, (totalMs - left) / totalMs)) : 0;
   return (
     <section className="card today-fast">
@@ -1343,7 +1347,8 @@ function TodayFast({ fasting, now, onToggle }: { fasting: FastingState; now: num
           <h2>{t.fasting}</h2>
           {running && fasting.endsAt ? (
             <>
-              <p className="today-fast-time">{formatDuration(left)}</p>
+              <p className="today-fast-time"><bdi dir="ltr">{formatDuration(left)}</bdi></p>
+              {left < 0 && <p className="today-fast-over">{t.fastOvertime}</p>}
               <p className="muted">{t.approximateEnd}: {formatJerusalemTime(fasting.endsAt)}</p>
             </>
           ) : fasting.enabled ? (
@@ -2382,12 +2387,14 @@ function notify(text: string, setNotice: (value: string) => void) {
   }
 }
 
+/** HH:MM:SS; negative input (past the fasting goal) reads as +HH:MM:SS. */
 function formatDuration(ms: number): string {
-  const total = Math.floor(ms / 1000);
+  const total = Math.floor(Math.abs(ms) / 1000);
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
-  return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  return ms < 0 ? `+${clock}` : clock;
 }
 
 /**

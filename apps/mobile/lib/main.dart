@@ -133,7 +133,6 @@ class _DropItAppState extends State<DropItApp> with WidgetsBindingObserver {
           lead30: t.reminderLead30,
           lead60: t.reminderLead60,
           late: t.reminderLate,
-          done: t.reminderDone,
         ),
       );
     } catch (_) {}
@@ -1948,6 +1947,8 @@ class _TodayFastCard extends StatelessWidget {
                       if (enabled && running) ...[
                         Text(
                           _clock(left),
+                          // Keeps the + in front of the digits in Hebrew.
+                          textDirection: TextDirection.ltr,
                           style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w600,
@@ -1955,6 +1956,15 @@ class _TodayFastCard extends StatelessWidget {
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
+                        if (left.isNegative)
+                          Text(
+                            t.fastOvertime,
+                            style: TextStyle(
+                              color: apple.accentEnergyText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         Text(
                           '${t.approximateEnd}: ${endsAt == null ? '' : _jerusalemTime(endsAt)}',
                           style: TextStyle(
@@ -2224,15 +2234,28 @@ class _FastingScreenState extends State<FastingScreen> {
                               color: Colors.white,
                             ),
                           ),
-                          Text(
-                            _clock(left),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 40,
-                              fontWeight: FontWeight.w300,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _clock(left),
+                                textAlign: TextAlign.center,
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  // The extra + needs room inside the ring.
+                                  fontSize: left.isNegative ? 34 : 40,
+                                  fontWeight: FontWeight.w300,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              if (left.isNegative)
+                                Text(
+                                  t.fastOvertime,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                            ],
                           ),
                         ],
                       ),
@@ -5109,12 +5132,14 @@ String _padDate(tz.TZDateTime time) {
   return '$day/$month/${time.year}';
 }
 
-String _clock(Duration duration) {
-  final positive = duration.isNegative ? Duration.zero : duration;
+/// Time left in a fast as HH:MM:SS; past the goal it counts up as +HH:MM:SS.
+String _clock(Duration left) {
+  final positive = left.abs();
+  final sign = left.isNegative ? '+' : '';
   final hours = positive.inHours.toString().padLeft(2, '0');
   final minutes = positive.inMinutes.remainder(60).toString().padLeft(2, '0');
   final seconds = positive.inSeconds.remainder(60).toString().padLeft(2, '0');
-  return '$hours:$minutes:$seconds';
+  return '$sign$hours:$minutes:$seconds';
 }
 
 String _shift(String day, int count) {

@@ -398,6 +398,7 @@ class Copy {
   String get stopFast => pick('Stop fast', 'עצור צום');
   String get timeLeft => pick('Time left', 'זמן שנותר');
   String get approximateEnd => pick('Approximate end', 'סיום משוער');
+  String get fastOvertime => pick('Beyond your goal', 'מעבר ליעד');
   String get fastLog => pick('Fasts', 'צומות');
   String get date => pick('Date', 'תאריך');
   String get length => pick('Length', 'משך');
@@ -445,8 +446,6 @@ class Copy {
     "It's not too late to start fasting",
     'עדיין לא מאוחר להתחיל לצום',
   );
-  String get reminderDone =>
-      pick('Your fast timer is complete', 'טיימר הצום הסתיים');
   String get fastEndReminder =>
       pick('Notify me when my fast ends', 'הודע לי כשהצום מסתיים');
   String get fastEndReminderHint => pick(

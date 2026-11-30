@@ -74,7 +74,12 @@ struct DropItProvider: TimelineProvider {
         if let ends = entry.fastEndsAt, entry.fastRunning, ends > Date(), ends < next {
             next = ends
         }
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        var entries = [entry]
+        // A second entry at the goal switches the countdown to the overtime count-up on time.
+        if let ends = entry.fastEndsAt, entry.fastRunning, ends > entry.date {
+            entries.append(DropItEntry.load(at: ends))
+        }
+        completion(Timeline(entries: entries, policy: .after(next)))
     }
 }
 
@@ -147,8 +152,8 @@ struct DropItWidgetView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
             } else if entry.fastRunning, let ends = entry.fastEndsAt {
-                if ends > Date() {
-                    Text(timerInterval: Date()...ends, countsDown: true)
+                if ends > entry.date {
+                    Text(timerInterval: entry.date...ends, countsDown: true)
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Color(.systemBlue))
@@ -156,9 +161,16 @@ struct DropItWidgetView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(entry.lblFastDone)
-                        .font(.subheadline.weight(.semibold))
+                    // Counts up from the goal; the mark keeps + before the digits in RTL.
+                    (Text("\u{200E}+") + Text(ends, style: .timer))
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .environment(\.layoutDirection, .leftToRight)
+                        .frame(maxWidth: .infinity, alignment: entry.rtl ? .trailing : .leading)
                         .foregroundStyle(Color(.systemGreen))
+                    Text(entry.lblFastDone)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
             } else {
                 Text(entry.lblFastWindow)
