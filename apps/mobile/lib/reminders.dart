@@ -8,14 +8,12 @@ class ReminderCopy {
     required this.lead30,
     required this.lead60,
     required this.late,
-    required this.done,
   });
 
   final String start;
   final String lead30;
   final String lead60;
   final String late;
-  final String done;
 }
 
 class Reminders {
@@ -117,8 +115,7 @@ class Reminders {
         return copy.start;
       case 'late':
         return copy.late;
-      case 'done':
-        return copy.done;
+      // 'done' is skipped: scheduleFastEnd is the only end-of-fast notification.
       default:
         return null;
     }
